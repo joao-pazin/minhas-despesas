@@ -78,6 +78,7 @@ nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
 .filtro[hidden]{display:none}
 .filtro{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;color:var(--mute);margin-bottom:6px}
 .lk{background:none;border:0;color:var(--red);font-weight:600;padding:10px 0;min-height:44px}
+.dia.fat{display:flex;justify-content:space-between;gap:10px;background:var(--soft);color:var(--ink);padding:10px 12px;border-radius:10px}
 .dia{font-size:14px;color:var(--mute);margin:16px 0 4px;font-weight:600}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;min-height:60px}
 .row b{font-weight:600;display:flex;align-items:center;gap:8px}
@@ -181,7 +182,7 @@ summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:44px;display:
   <nav role="tablist">
     <button role="tab" id="tabL" aria-selected="true">Lançamentos</button>
     <button role="tab" id="tabC" aria-selected="false">Conferir<span class="badge" id="nPend" hidden></span></button>
-    <button role="tab" id="tabB" aria-selected="false">Backup</button>
+    <button role="tab" id="tabB" aria-selected="false">Ajustes</button>
   </nav>
 
   <section id="vL">
@@ -213,6 +214,15 @@ summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:44px;display:
     <div id="pendList"></div>
   </section>
   <section id="vB" hidden>
+    <div class="card">
+      <h2>Cartão de crédito</h2>
+      <p>Usado na visão "Pagos no mês": cada compra no cartão entra no mês em que a fatura vence.</p>
+      <div class="cols">
+        <div><label for="cVenc">Dia do vencimento</label><select id="cVenc"></select></div>
+        <div><label for="cFech">Dia do fechamento</label><select id="cFech"></select></div>
+      </div>
+      <p class="mini" id="cInfo"></p>
+    </div>
     <div class="card">
       <h2>Backup</h2>
       <p>Seus gastos ficam guardados só neste celular. Faça um backup de vez em quando e mande o arquivo para você mesma (WhatsApp ou e-mail). Se trocar de celular, é só restaurar.</p>
@@ -320,13 +330,14 @@ const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u03
 
 /* ---------- armazenamento no aparelho ---------- */
 const KEY="despesas.dados";
+st.cfg={venc:15,fech:8};
 function aviso(t){$("aviso").textContent=t||""}
 function carrega(){
-  try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d){st.itens=new Map((d.itens||[]).map(i=>[i.id,i]));st.regras=new Map(Object.entries(d.regras||{}));st.backup=d.backup||0}}
+  try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d){st.itens=new Map((d.itens||[]).map(i=>[i.id,i]));st.regras=new Map(Object.entries(d.regras||{}));st.backup=d.backup||0;if(d.cfg)st.cfg={...st.cfg,...d.cfg}}}
   catch(e){aviso("Não consegui ler os dados guardados neste celular.")}
 }
 function salva(){
-  try{localStorage.setItem(KEY,JSON.stringify({v:1,itens:[...st.itens.values()],regras:Object.fromEntries(st.regras),backup:st.backup||0}));return true}
+  try{localStorage.setItem(KEY,JSON.stringify({v:1,itens:[...st.itens.values()],regras:Object.fromEntries(st.regras),backup:st.backup||0,cfg:st.cfg}));return true}
   catch(e){aviso("Não consegui guardar neste celular. Pode ser falta de espaço ou o modo anônimo do navegador.");return false}
 }
 function falha(){render()}
@@ -341,17 +352,25 @@ function somaMes(ym,n){const[y,m]=ym.split("-").map(Number);const d=new Date(y,m
 function diaNoMes(data,n){const ym=somaMes(data.slice(0,7),n);const[y,m]=ym.split("-").map(Number);const ult=new Date(y,m,0).getDate();return ym+"-"+pad(Math.min(+data.slice(8),ult))}
 function parcelas(i){const n=nParc(i),b=Math.floor(i.valor/n),r=i.valor-b*n;return Array.from({length:n},(_,j)=>({k:j+1,n,valor:b+(j===0?r:0),data:diaNoMes(i.data,j)}))}
 st.visao=store.get("visao")==="pagos"?"pagos":"feitos";
+// mês em que vence a fatura onde a compra entra: compra antes do fechamento entra na fatura que fecha nesse mês
+function mesFatura(data){const{venc,fech}=st.cfg;const fechYm=+data.slice(8)<fech?data.slice(0,7):somaMes(data.slice(0,7),1);return venc>fech?fechYm:somaMes(fechYm,1)}
+const nomeMes=ym=>MESES[+ym.slice(5,7)-1].toLowerCase()+(ym.slice(0,4)===hoje().slice(0,4)?"":" de "+ym.slice(0,4));
 function doMes(){
   const ok=[...st.itens.values()].filter(i=>i.status==="ok"&&i.data);
   if(st.visao==="feitos")return ok.filter(i=>i.data.startsWith(st.mes)).map(i=>({...i,v:i.valor,k:0}));
   const out=[];
-  for(const i of ok)for(const p of parcelas(i))if(p.data.startsWith(st.mes))out.push({...i,v:p.valor,k:p.n>1?p.k:0,n:p.n,dataP:p.data});
+  for(const i of ok){
+    if(i.pag!=="cartao"){if(i.data.startsWith(st.mes))out.push({...i,v:i.valor,k:0});continue}
+    const base=mesFatura(i.data);
+    for(const p of parcelas(i))if(somaMes(base,p.k-1)===st.mes)out.push({...i,v:p.valor,k:p.n>1?p.k:0,n:p.n,fat:true});
+  }
   return out;
 }
 function linhaLista(i){
   const n=nParc(i),conf=(i.pConf||[]).length;
   let det=esc(pagNome(i.pag));
   if(n>1)det=i.k?"Parcela "+i.k+" de "+n+" · total "+brl(i.valor):"Cartão · "+n+"x de "+brl(parcelas(i)[1].valor);
+  if(i.fat)det="Compra em "+esc(curta(i.data))+(n>1?" · parcela "+i.k+" de "+n:" · à vista");
   const ck=n>1?(i.k&&(i.pConf||[]).includes(i.k)?"✓ parcela conferida":(!i.k&&conf?"✓ "+conf+" de "+n+" conferidas":"")):(i.conferido?"✓ conferido":"");
   return `<button class="row" data-id="${esc(i.id)}"><b><i style="background:${cor(i.cat)}"></i>${esc(i.cat)}</b><span class="v">${brl(i.v)}</span><small>${esc(i.desc||"")}${i.desc?" · ":""}${det}</small><small class="ck">${ck}</small></button>`;
 }
@@ -362,10 +381,10 @@ function render(){
   const tot=itens.reduce((a,i)=>a+i.v,0);
   $("totLab").textContent=st.visao==="feitos"?"Compras do mês":"Pago no mês";
   $("vFeitos").setAttribute("aria-pressed",st.visao==="feitos");$("vPagos").setAttribute("aria-pressed",st.visao==="pagos");
-  const ant=itens.filter(i=>i.k>1).reduce((a,i)=>a+i.v,0),fut=st.visao==="feitos"?itens.filter(i=>nParc(i)>1).reduce((a,i)=>a+i.valor-parcelas(i)[0].valor,0):0;
+  const fatT=itens.filter(i=>i.fat).reduce((a,i)=>a+i.v,0),ant=0,fut=st.visao==="feitos"?itens.filter(i=>nParc(i)>1).reduce((a,i)=>a+i.valor-parcelas(i)[0].valor,0):0;
   $("total").textContent=brl(tot);
   const conf=itens.filter(i=>i.conferido||(i.pConf||[]).length).length;
-  $("resumo").textContent=!st.pronto?"Carregando…":itens.length?itens.length+(itens.length>1?" lançamentos":" lançamento")+(conf?" · "+conf+" conferido"+(conf>1?"s":"")+" com o banco":"")+(ant?" · inclui "+brl(ant)+" de parcelas de compras anteriores":"")+(fut?" · "+brl(fut)+" fica para os próximos meses (parcelas)":""):"Nenhum gasto lançado neste mês.";
+  $("resumo").textContent=!st.pronto?"Carregando…":itens.length?itens.length+(itens.length>1?" lançamentos":" lançamento")+(conf?" · "+conf+" conferido"+(conf>1?"s":"")+" com o banco":"")+(fatT?" · inclui a fatura do cartão de "+brl(fatT)+" (vence "+pad(st.cfg.venc)+"/"+st.mes.slice(5,7)+")":"")+(fut?" · "+brl(fut)+" fica para os próximos meses (parcelas)":""):"Nenhum gasto lançado neste mês.";
   const porCat=CATS.map(c=>[c,itens.filter(i=>i.cat===c).reduce((a,i)=>a+i.v,0)]);
   const comV=porCat.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),sem=porCat.filter(x=>!x[1]).map(x=>x[0]);
   const max=Math.max(...comV.map(x=>x[1]),1);
@@ -383,12 +402,12 @@ function render(){
   else if(!lista.length){$("list").innerHTML=`<p class="vazio">${st.cat?"Nenhum gasto em "+esc(st.cat)+" neste mês.":"Ainda não há gastos neste mês.<br>Toque em <b>+ Novo gasto</b> para lançar o primeiro."}</p>`}
   else{
     let h="",dia="";
-    for(const i of lista.filter(i=>!(i.k>1))){
+    const fat=lista.filter(i=>i.fat);
+    if(fat.length)h+=`<div class="dia fat"><span>Fatura do cartão · vence ${pad(st.cfg.venc)}/${st.mes.slice(5,7)}</span><b>${brl(fat.reduce((a,i)=>a+i.v,0))}</b></div>`+fat.map(linhaLista).join("");
+    for(const i of lista.filter(i=>!i.fat)){
       if(i.data!==dia){dia=i.data;h+=`<div class="dia">${esc(diaNome(dia))}</div>`}
       h+=linhaLista(i);
     }
-    const ants=lista.filter(i=>i.k>1);
-    if(ants.length)h+=`<div class="dia">Parcelas de compras de meses anteriores</div>`+ants.map(linhaLista).join("");
     $("list").innerHTML=h;
   }
   // pendentes
@@ -413,10 +432,11 @@ function chips(){
 }
 $("fParc").innerHTML=Array.from({length:24},(_,j)=>`<option value="${j+1}">${j?j+1+"x":"À vista (1x)"}</option>`).join("");
 function parcInfo(){
-  const n=+$("fParc").value,v=num($("fValor").value);
-  if(n<2||!(v>0)){$("fParcInfo").textContent="";return}
-  const ps=parcelas({valor:Math.abs(v),pag:"cartao",parcelas:n,data:$("fData").value||hoje()});
-  $("fParcInfo").textContent=n+"x de "+brl(ps[1].valor)+(ps[0].valor!==ps[1].valor?" (a 1ª de "+brl(ps[0].valor)+")":"")+". A última cai em "+MESES[+ps[n-1].data.slice(5,7)-1].toLowerCase()+" de "+ps[n-1].data.slice(0,4)+".";
+  const n=+$("fParc").value,v=num($("fValor").value),d=$("fData").value||hoje();
+  const m1=mesFatura(d);
+  if(n<2||!(v>0)){$("fParcInfo").textContent="Entra na fatura que vence em "+pad(st.cfg.venc)+" de "+nomeMes(m1)+".";return}
+  const ps=parcelas({valor:Math.abs(v),pag:"cartao",parcelas:n,data:d});
+  $("fParcInfo").textContent=n+"x de "+brl(ps[1].valor)+(ps[0].valor!==ps[1].valor?" (a 1ª de "+brl(ps[0].valor)+")":"")+". A 1ª vem na fatura de "+nomeMes(m1)+" e a última na de "+nomeMes(somaMes(m1,n-1))+".";
 }
 for(const x of["fParc","fValor","fData"])$(x).addEventListener("input",parcInfo);
 function abre(i){
@@ -624,6 +644,16 @@ $("pendList").addEventListener("click",async e=>{
   }
 });
 
+/* ---------- cartão ---------- */
+const dias=Array.from({length:28},(_,j)=>`<option value="${j+1}">Dia ${j+1}</option>`).join("");
+$("cVenc").innerHTML=dias;$("cFech").innerHTML=dias;
+function infoCfg(){
+  $("cVenc").value=String(st.cfg.venc);$("cFech").value=String(st.cfg.fech);
+  const ex=hoje(),m=mesFatura(ex);
+  $("cInfo").textContent="Compras até o dia "+(st.cfg.fech-1||"último do mês anterior")+" entram na fatura que fecha no dia "+st.cfg.fech+". Ex.: uma compra feita hoje vence em "+pad(st.cfg.venc)+" de "+nomeMes(m)+".";
+}
+for(const x of["cVenc","cFech"])$(x).addEventListener("change",()=>{st.cfg={venc:+$("cVenc").value,fech:+$("cFech").value};salva();infoCfg();render();toast("Datas do cartão salvas.")});
+
 /* ---------- backup ---------- */
 function infoBackup(){
   $("ultBackup").textContent=st.backup?"Último backup: "+new Date(st.backup).toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"})+".":"Você ainda não fez nenhum backup.";
@@ -633,7 +663,7 @@ function infoBackup(){
 }
 $("bkFaz").addEventListener("click",async()=>{
   const nome="despesas-backup-"+hoje()+".json";
-  const txt=JSON.stringify({app:"minhas-despesas",v:1,criado:Date.now(),itens:[...st.itens.values()],regras:Object.fromEntries(st.regras)});
+  const txt=JSON.stringify({app:"minhas-despesas",v:1,criado:Date.now(),itens:[...st.itens.values()],regras:Object.fromEntries(st.regras),cfg:st.cfg});
   const file=new File([txt],nome,{type:"application/json"});
   let ok=false;
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Backup das despesas"});ok=true}}catch(e){if(e.name==="AbortError")return}
@@ -648,6 +678,7 @@ $("bkArq").addEventListener("change",async e=>{
     let n=0;
     for(const i of d.itens){if(i&&typeof i.id==="string"&&typeof i.valor==="number"&&!st.itens.has(i.id)){st.itens.set(i.id,i);n++}}
     for(const[k,v]of Object.entries(d.regras||{}))if(!st.regras.has(k))st.regras.set(k,v);
+    if(d.cfg&&d.cfg.venc&&d.cfg.fech){st.cfg={venc:+d.cfg.venc,fech:+d.cfg.fech};infoCfg()}
     salva();render();toast(n?n+" lançamentos restaurados.":"Esse backup não tinha nada novo.");
   }catch(_){toast("Esse arquivo não é um backup deste app.")}
 });
@@ -689,7 +720,7 @@ $("lkPad").addEventListener("click",e=>{
 addEventListener("keydown",e=>{if($("lock").hidden)return;if(/^\d$/.test(e.key))$("lkPad").querySelector(`[data-n="${e.key}"]`).click();else if(e.key==="Backspace")$("lkPad").querySelector('[data-n="x"]').click()});
 $("lkPula").addEventListener("click",()=>{if(lk.modo==="primeiro")store.set("pinPulado","1");$("lock").hidden=true});
 $("lkEsq").addEventListener("click",()=>{
-  if(lk.esq){try{localStorage.removeItem(KEY);localStorage.removeItem(PK)}catch(e){}st.itens=new Map();st.regras=new Map();st.backup=0;render();infoBackup();infoPin();trava("novo");$("lkPula").hidden=true;return}
+  if(lk.esq){try{localStorage.removeItem(KEY);localStorage.removeItem(PK)}catch(e){}st.itens=new Map();st.regras=new Map();st.backup=0;render();infoBackup();infoPin();infoCfg();trava("novo");$("lkPula").hidden=true;return}
   lk.esq=true;
   $("lkTit").textContent="Esqueceu o PIN?";
   $("lkTxt").textContent="Por segurança, o PIN não pode ser recuperado. Para criar outro, os gastos deste celular serão apagados (depois dá para restaurar um backup). Se quiser mesmo, toque em Esqueci o PIN de novo.";
@@ -702,7 +733,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)escondido=D
 
 /* ---------- início ---------- */
 carrega();st.pronto=true;st.podeSalvar=true;
-render();infoBackup();infoPin();
+render();infoBackup();infoPin();infoCfg();
 if(pinSalvo())trava("entrar");else if(!store.get("pinPulado"))trava("primeiro");
 try{navigator.storage?.persist?.()}catch(e){}
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
