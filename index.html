@@ -330,10 +330,10 @@ const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u03
 
 /* ---------- armazenamento no aparelho ---------- */
 const KEY="despesas.dados";
-st.cfg={venc:15,fech:8};
+st.cfg={venc:15,fech:30};
 function aviso(t){$("aviso").textContent=t||""}
 function carrega(){
-  try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d){st.itens=new Map((d.itens||[]).map(i=>[i.id,i]));st.regras=new Map(Object.entries(d.regras||{}));st.backup=d.backup||0;if(d.cfg)st.cfg={...st.cfg,...d.cfg}}}
+  try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d){st.itens=new Map((d.itens||[]).map(i=>[i.id,i]));st.regras=new Map(Object.entries(d.regras||{}));st.backup=d.backup||0;if(d.cfg&&d.cfg.edit)st.cfg={venc:+d.cfg.venc,fech:+d.cfg.fech,edit:true}}}
   catch(e){aviso("Não consegui ler os dados guardados neste celular.")}
 }
 function salva(){
@@ -353,7 +353,9 @@ function diaNoMes(data,n){const ym=somaMes(data.slice(0,7),n);const[y,m]=ym.spli
 function parcelas(i){const n=nParc(i),b=Math.floor(i.valor/n),r=i.valor-b*n;return Array.from({length:n},(_,j)=>({k:j+1,n,valor:b+(j===0?r:0),data:diaNoMes(i.data,j)}))}
 st.visao=store.get("visao")==="pagos"?"pagos":"feitos";
 // mês em que vence a fatura onde a compra entra: compra antes do fechamento entra na fatura que fecha nesse mês
-function mesFatura(data){const{venc,fech}=st.cfg;const fechYm=+data.slice(8)<fech?data.slice(0,7):somaMes(data.slice(0,7),1);return venc>fech?fechYm:somaMes(fechYm,1)}
+const ultDia=ym=>new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();
+// em meses mais curtos, um fechamento no dia 30 ou 31 cai no último dia do mês
+function mesFatura(data){const{venc,fech}=st.cfg,ym=data.slice(0,7);const fechYm=+data.slice(8)<Math.min(fech,ultDia(ym))?ym:somaMes(ym,1);return venc>fech?fechYm:somaMes(fechYm,1)}
 const nomeMes=ym=>MESES[+ym.slice(5,7)-1].toLowerCase()+(ym.slice(0,4)===hoje().slice(0,4)?"":" de "+ym.slice(0,4));
 function doMes(){
   const ok=[...st.itens.values()].filter(i=>i.status==="ok"&&i.data);
@@ -645,14 +647,14 @@ $("pendList").addEventListener("click",async e=>{
 });
 
 /* ---------- cartão ---------- */
-const dias=Array.from({length:28},(_,j)=>`<option value="${j+1}">Dia ${j+1}</option>`).join("");
+const dias=Array.from({length:31},(_,j)=>`<option value="${j+1}">Dia ${j+1}${j>=28?" (ou último dia do mês)":""}</option>`).join("");
 $("cVenc").innerHTML=dias;$("cFech").innerHTML=dias;
 function infoCfg(){
   $("cVenc").value=String(st.cfg.venc);$("cFech").value=String(st.cfg.fech);
   const ex=hoje(),m=mesFatura(ex);
-  $("cInfo").textContent="Compras até o dia "+(st.cfg.fech-1||"último do mês anterior")+" entram na fatura que fecha no dia "+st.cfg.fech+". Ex.: uma compra feita hoje vence em "+pad(st.cfg.venc)+" de "+nomeMes(m)+".";
+  $("cInfo").textContent="Compras até o dia "+(st.cfg.fech-1||"último do mês anterior")+" entram na fatura que fecha no dia "+st.cfg.fech+(st.cfg.fech>28?" (ou no último dia, em meses mais curtos)":"")+" e vence no dia "+st.cfg.venc+(st.cfg.venc>st.cfg.fech?" do mesmo mês":" do mês seguinte")+". Ex.: uma compra feita hoje vence em "+pad(st.cfg.venc)+" de "+nomeMes(m)+".";
 }
-for(const x of["cVenc","cFech"])$(x).addEventListener("change",()=>{st.cfg={venc:+$("cVenc").value,fech:+$("cFech").value};salva();infoCfg();render();toast("Datas do cartão salvas.")});
+for(const x of["cVenc","cFech"])$(x).addEventListener("change",()=>{st.cfg={venc:+$("cVenc").value,fech:+$("cFech").value,edit:true};salva();infoCfg();render();toast("Datas do cartão salvas.")});
 
 /* ---------- backup ---------- */
 function infoBackup(){
@@ -678,7 +680,7 @@ $("bkArq").addEventListener("change",async e=>{
     let n=0;
     for(const i of d.itens){if(i&&typeof i.id==="string"&&typeof i.valor==="number"&&!st.itens.has(i.id)){st.itens.set(i.id,i);n++}}
     for(const[k,v]of Object.entries(d.regras||{}))if(!st.regras.has(k))st.regras.set(k,v);
-    if(d.cfg&&d.cfg.venc&&d.cfg.fech){st.cfg={venc:+d.cfg.venc,fech:+d.cfg.fech};infoCfg()}
+    if(d.cfg&&d.cfg.venc&&d.cfg.fech){st.cfg={venc:+d.cfg.venc,fech:+d.cfg.fech,edit:!!d.cfg.edit};infoCfg()}
     salva();render();toast(n?n+" lançamentos restaurados.":"Esse backup não tinha nada novo.");
   }catch(_){toast("Esse arquivo não é um backup deste app.")}
 });

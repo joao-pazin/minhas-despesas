@@ -8,7 +8,7 @@ Aplicativo simples para o celular, para lançar e acompanhar despesas do dia a d
 - Lançar um gasto em poucos toques: valor, categoria, forma de pagamento e data.
 - Mostrar o total do mês e quanto foi para cada categoria, em duas visões:
   - **Feitos no mês:** a compra inteira entra no mês em que foi feita.
-  - **Pagos no mês:** compras no cartão entram no mês em que a fatura vence (vencimento dia 15, fechamento configurável na aba Ajustes), parcela por parcela.
+  - **Pagos no mês:** compras no cartão entram no mês em que a fatura vence (fechamento dia 30 e vencimento dia 15 do mês seguinte, ajustáveis na aba Ajustes), parcela por parcela.
 - Importar o extrato da conta ou a fatura do cartão (CSV ou OFX) e conferir com o que foi lançado.
 - PIN de 4 números na abertura e backup/restauração por arquivo.
 
