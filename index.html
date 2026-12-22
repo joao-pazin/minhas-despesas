@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minhas despesas</title>
-<meta name="theme-color" content="#d5dbe0">
+<meta name="theme-color" content="#0f4c5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Despesas">
@@ -13,38 +13,50 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="description" content="Aplicativo pessoal de controle de despesas em reais, feito para o celular. A pessoa lança cada gasto com valor, categoria, data e forma de pagamento, vê o total do mês e quanto foi para cada categoria. Também importa o extrato da conta ou a fatura do cartão (CSV ou OFX) e confere automaticamente o que já foi lançado. Os dados ficam guardados só no próprio aparelho, com PIN e backup.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#d5dbe0,#23292e);--soft:light-dark(#eef1f3,#1d2226);--ink:light-dark(#0d0f10,#f1f3f4);--mute:light-dark(#4d575e,#a7b0b6);--line:light-dark(#c3cbd1,#343c42);--red:#e8251a;--ok:light-dark(#0f7a3d,#4cc27e)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101618);--panel:light-dark(#0f4c5c,#0b343f);--brand:light-dark(#0f4c5c,#7fd1dc);--soft:light-dark(#f1f5f6,#182124);--ink:light-dark(#0e1b1f,#eef3f4);--mute:light-dark(#53646a,#9fb0b5);--line:light-dark(#dbe3e6,#263236);--red:#ff5a3c;--ok:light-dark(#0f7a3d,#4cc27e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
-h1,h2,.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,.big{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0}
 h1{font-size:clamp(24px,5vw,30px)}
 h2{font-size:21px;margin:0 0 12px}
 .wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-header{background:var(--panel);padding-block:16px 26px}
+header{background:var(--panel);color:#fff;padding-block:14px 30px;border-radius:0 0 28px 28px}
+header h1{font-size:20px;font-weight:700;opacity:.92}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.mes{display:flex;align-items:center;gap:2px;background:var(--bg);border-radius:26px;padding:4px}
-.mes b{font-size:16px;min-width:9em;text-align:center;font-weight:600}
+@media(max-width:520px){.top{justify-content:center;text-align:center}}
+.mes{display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.13);border-radius:26px;padding:3px}
+.mes b{font-size:16px;min-width:9em;text-align:center;font-weight:700}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
-.ic{width:44px;height:44px;border-radius:50%;border:0;background:none;font-size:24px;line-height:1}
-.ic:hover{background:var(--soft)}
+.ic{width:44px;height:44px;border-radius:50%;border:0;background:none;font-size:24px;line-height:1;color:inherit}
+.ic:hover{background:rgba(255,255,255,.14)}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.visao{display:inline-flex;background:light-dark(#c3cbd1,#14181b);border-radius:24px;padding:4px;margin:22px 0 0;gap:0}
-.visao button{border:0;background:none;border-radius:20px;min-height:40px;padding:0 16px;font-size:15px;font-weight:600;color:var(--mute)}
-.visao button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.tot{margin-top:18px}
-.tot small{display:block;color:var(--mute);font-size:15px}
-.big{font-size:clamp(44px,12vw,64px);margin:6px 0 8px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.tot p{margin:0;color:var(--mute);font-size:15px;max-width:34em}
-.add{margin-top:20px;min-height:56px;padding:0 28px;border:0;border-radius:28px;background:var(--red);color:#fff;font-weight:700;font-size:18px}
+.visao{display:flex;background:rgba(0,0,0,.22);border-radius:24px;padding:4px;margin:20px auto 0;max-width:360px}
+.visao button{flex:1;border:0;background:none;border-radius:20px;min-height:42px;padding:0 12px;font-size:15px;font-weight:600;color:rgba(255,255,255,.78)}
+.visao button[aria-pressed=true]{background:#fff;color:#0f4c5c}
+.hero{display:grid;gap:20px;justify-items:center;margin-top:18px;text-align:center}
+@media(min-width:700px){.hero{grid-template-columns:auto minmax(0,1fr);justify-items:start;text-align:left;gap:40px;align-items:center}}
+.ring{position:relative;width:min(270px,76vw);aspect-ratio:1;container-type:inline-size}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring circle{fill:none;stroke-width:20}
+.ring .bgc{stroke:rgba(255,255,255,.12)}
+.mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 16%}
+.mid small{font-size:14px;color:rgba(255,255,255,.75)}
+.big{font-size:clamp(24px,11.5cqw,40px);margin:4px 0 0;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.side{display:grid;gap:16px;justify-items:inherit;width:100%}
+.side p{margin:0;color:rgba(255,255,255,.8);font-size:15px;max-width:30em}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:inherit;font-size:14px;color:rgba(255,255,255,.88)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:9px;height:9px;border-radius:50%}
+.add{min-height:56px;padding:0 30px;border:0;border-radius:28px;background:var(--red);color:#fff;font-weight:700;font-size:18px;box-shadow:0 6px 16px rgba(0,0,0,.22);width:min(100%,320px)}
 .add:hover{filter:brightness(1.07)}
 .onde{margin:22px 0 4px}
 .onde h2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.onde h2 span{font:500 14px Inter,sans-serif;color:var(--mute)}
+.onde h2 span{font:500 14px "Plus Jakarta Sans",sans-serif;color:var(--mute)}
 .bars{display:grid;gap:2px}
 .bar{display:grid;grid-template-columns:10px minmax(0,1fr) auto 3.2em;gap:4px 10px;align-items:center;background:none;border:0;border-radius:10px;padding:8px 6px;text-align:left;font-size:16px;width:100%}
 .bar:hover{background:var(--soft)}
@@ -84,10 +96,10 @@ form{padding:20px 18px 22px;display:grid;gap:16px}
 label,.lab{font-size:15px;font-weight:600;display:block;margin-bottom:6px}
 .valor{display:flex;align-items:center;gap:8px;border:2px solid var(--ink);border-radius:12px;padding:6px 14px}
 .valor span{font-size:24px;font-weight:600}
-.valor input{border:0;background:none;font-size:34px;font-weight:700;width:100%;padding:4px 0;outline:none}
+.valor input[type=text]{border:0;background:none;min-height:0;font-size:34px;font-weight:700;width:100%;padding:4px 0;outline:none}
 .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .chip{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:6px 10px;font-size:16px}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.chip[aria-pressed=true]{background:var(--panel);color:#fff;border-color:var(--panel);font-weight:700}
 .pags{display:flex;flex-wrap:wrap;gap:8px}
 .pags .chip{flex:1 1 40%}
 input[type=date],input[type=text],select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px}
@@ -100,15 +112,12 @@ input[type=date],input[type=text],select{width:100%;min-height:48px;border:1px s
 .card{background:var(--soft);border-radius:14px;padding:16px;margin-bottom:16px}
 .card p{margin:0 0 10px}
 .seg{display:flex;gap:8px;margin-bottom:12px}
-.visao{margin:16px 0 0}
-.visao .chip{background:var(--bg)}
-.visao .chip[aria-pressed=true]{background:var(--ink)}
 .seg .chip{flex:1}
 .file{display:block;width:100%;min-height:52px;padding:12px;border:2px dashed var(--line);border-radius:12px;background:var(--bg)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
 .res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .res div{background:var(--bg);border-radius:10px;padding:10px;text-align:center;font-size:14px;color:var(--mute)}
-.res b{display:block;font-size:26px;color:var(--ink);font-family:"Inter Tight",sans-serif}
+.res b{display:block;font-size:26px;color:var(--ink);font-family:"Plus Jakarta Sans",sans-serif}
 .pend{border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:8px}
 .pend .h{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 .pend .h b{font-weight:600;overflow-wrap:anywhere}
@@ -122,14 +131,16 @@ details{margin-top:10px}
 summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:44px;display:flex;align-items:center}
 #lock{position:fixed;inset:0;z-index:20;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px max(16px,env(safe-area-inset-left,0px));text-align:center}
 #lock[hidden]{display:none}
+#lock{color:#fff}
 #lock h2{margin:0}
-#lock p{margin:0;color:var(--mute);max-width:22em}
+#lock .lk{color:#fff;text-decoration:underline}
+#lock p{margin:0;color:rgba(255,255,255,.8);max-width:22em}
 .dots{display:flex;gap:16px;margin:6px 0}
-.dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink)}
-.dots i.on{background:var(--ink)}
+.dots i{width:18px;height:18px;border-radius:50%;border:2px solid #fff}
+.dots i.on{background:#fff}
 .dots.err i{border-color:var(--red)}
 .pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px}
-.pad button{height:76px;border-radius:50%;border:0;background:var(--bg);font-size:30px;font-weight:600}
+.pad button{height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.13);color:#fff;font-size:30px;font-weight:600}
 .pad button.x{background:none;font-size:18px}
 .lockLinks{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
 .card .acts{margin-top:6px}
@@ -152,12 +163,16 @@ summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:44px;display:
       <button id="vFeitos" aria-pressed="true">Feitos no mês</button>
       <button id="vPagos" aria-pressed="false">Pagos no mês</button>
     </div>
-    <div class="tot">
-      <small id="totLab">Gasto no mês</small>
-      <div class="big" id="total">R$ 0,00</div>
-      <p id="resumo">Carregando…</p>
+    <div class="hero">
+      <div class="ring">
+        <svg viewBox="0 0 200 200" id="ringSvg" aria-hidden="true"><circle class="bgc" cx="100" cy="100" r="86"/></svg>
+        <div class="mid"><small id="totLab">Gasto no mês</small><div class="big" id="total">R$ 0,00</div></div>
+      </div>
+      <div class="side">
+        <p id="resumo">Carregando…</p>
+        <button class="add" id="novoTopo">+ Novo gasto</button>
+      </div>
     </div>
-    <button class="add" id="novoTopo">+ Novo gasto</button>
   </div>
 </header>
 
@@ -266,7 +281,7 @@ summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:44px;display:
 <script>
 {
 const CATS=["Mercado","Talho","Fisioterapia","Massagem","Farmácia","Mão e pé","Luzes","Faxineira","Passagem Marcilene","Outros"];
-const CORES=["#e8251a","#1f6feb","#0f9d58","#8e44ad","#f39c12","#d63384","#16a2b8","#6c4f3d","#5b6770","#9aa5ad"];
+const CORES=["#ff7a59","#4f8cff","#2bb673","#a66cff","#ffb020","#ff5c93","#22b8cf","#c08a5d","#8796a3","#b9c4cc"];
 const cor=c=>CORES[Math.max(0,CATS.indexOf(c))];
 const PAGS=[["dinheiro","Dinheiro"],["pix","Pix"],["debito","Débito"],["cartao","Cartão de crédito"]];
 const MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -345,7 +360,7 @@ function render(){
   $("mesNome").textContent=MESES[m-1]+" "+y;
   const itens=doMes();
   const tot=itens.reduce((a,i)=>a+i.v,0);
-  $("totLab").textContent=st.visao==="feitos"?"Compras feitas no mês":"Pago no mês (com parcelas)";
+  $("totLab").textContent=st.visao==="feitos"?"Compras do mês":"Pago no mês";
   $("vFeitos").setAttribute("aria-pressed",st.visao==="feitos");$("vPagos").setAttribute("aria-pressed",st.visao==="pagos");
   const ant=itens.filter(i=>i.k>1).reduce((a,i)=>a+i.v,0),fut=st.visao==="feitos"?itens.filter(i=>nParc(i)>1).reduce((a,i)=>a+i.valor-parcelas(i)[0].valor,0):0;
   $("total").textContent=brl(tot);
@@ -358,6 +373,8 @@ function render(){
   $("ondeTot").textContent=comV.length+(comV.length>1?" categorias":" categoria");
   $("bars").innerHTML=comV.map(([c,v])=>`<button class="bar${st.cat===c?" sel":""}${st.cat&&st.cat!==c?" dim":""}" data-c="${esc(c)}" aria-pressed="${st.cat===c}"><span class="dot" style="background:${cor(c)}"></span><span>${esc(c)}</span><span class="v">${brl(v)}</span><span class="p">${Math.round(v/tot*100)}%</span><span class="t"><i style="width:${v/max*100}%;background:${cor(c)}"></i></span></button>`).join("");
   $("zero").textContent=sem.length?"Sem gastos: "+sem.join(", ")+".":"";
+  const C=2*Math.PI*86;let off=0;
+  $("ringSvg").innerHTML='<circle class="bgc" cx="100" cy="100" r="86"/>'+comV.map(([c,v])=>{const L=v/tot*C,g=comV.length>1?1.5:0,s=`<circle cx="100" cy="100" r="86" stroke="${cor(c)}" stroke-dasharray="${Math.max(L-g,.5)} ${C}" stroke-dashoffset="${-off}" opacity="${st.cat&&st.cat!==c?.3:1}"/>`;off+=L;return s}).join("");
   // lista
   $("filtro").hidden=!st.cat;
   if(st.cat)$("filtroTxt").textContent="Mostrando só "+st.cat;
